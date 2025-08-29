@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Math Solver • OCR + Steps + YouTube Tutor</title>
+  <meta name="description" content="Solve math problems by typing or taking a photo. Step-by-step explanations, LaTeX rendering, and auto YouTube tutorial suggestions." />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light dark; }
+    body{ font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; }
+    /* Subtle animated math background */
+    .math-bg{ position:relative; overflow:hidden; }
+    .math-bg::before{ content:"\\f(x)=ax^2+bx+c,\\; e^{i\\pi}+1=0,\\; \\int x^2 dx,\\; \\lim_{x\\to0}\\frac{\\sin x}{x},\\; \\n      a^2+b^2=c^2,\\; \\n      \\frac{d}{dx}\\;x^n=nx^{n-1}";
+      position:absolute; inset:0; opacity:0.06; font-weight:600; letter-spacing:1px; line-height:1.6; white-space:pre-wrap;
+      padding:2rem; pointer-events:none; font-size: clamp(16px, 2.4vw, 28px);
+    }
+    /* Pretty scrollbars */
+    * { scrollbar-width: thin; scrollbar-color: #a5b4fc transparent; }
+    *::-webkit-scrollbar{ height:8px; width:8px; }
+    *::-webkit-scrollbar-thumb{ background:#a5b4fc; border-radius:999px; }
+  </style>
+  <!-- MathJax for beautiful math rendering -->
+  <script>
+    window.MathJax = { tex: { inlineMath: [["$","$"],["\\(","\\)"]], displayMath: [["$$","$$"],["\\[","\\]"]] }, svg:{} };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  <!-- math.js (evaluation) -->
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@11/dist/math.min.js"></script>
+  <!-- nerdamer for algebra/calculus -->
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/nerdamer.core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Algebra.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Calculus.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Solve.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Extra.min.js"></script>
+  <!-- Tesseract.js for OCR (camera/upload) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-900">
+  <header class="math-bg bg-gradient-to-b from-primary-600 via-primary-600/90 to-primary-700 text-white">
+    <div class="max-w-6xl mx-auto px-4 py-10">
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">AI Math Solver</h1>
+      <p class="mt-2 text-primary-100/90 max-w-3xl">Type your problem or snap a photo. Get step‑by‑step solutions with clear explanations, beautifully rendered in LaTeX, plus tailored YouTube tutorials for the same kind of question.</p>
+      <div class="mt-6 grid sm:grid-cols-3 gap-3">
+        <div class="bg-white/10 rounded-2xl p-4 backdrop-blur border border-white/10">
+          <div class="text-sm opacity-90">Input</div>
+          <div class="text-lg font-semibold">Typing • Camera • Upload</div>
+        </div>
+        <div class="bg-white/10 rounded-2xl p-4 backdrop-blur border border-white/10">
+          <div class="text-sm opacity-90">Math Engine</div>
+          <div class="text-lg font-semibold">Algebra • Calculus • Evaluate</div>
+        </div>
+        <div class="bg-white/10 rounded-2xl p-4 backdrop-blur border border-white/10">
+          <div class="text-sm opacity-90">Learn</div>
+          <div class="text-lg font-semibold">Auto YouTube Tutor</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 -mt-10 pb-24">
+    <section class="grid lg:grid-cols-3 gap-6">
+      <!-- Left: Inputs -->
+      <div class="lg:col-span-1 space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border p-5">
+          <h2 class="text-xl font-bold mb-3">Enter Problem</h2>
+          <textarea id="problem" rows="5" placeholder="Examples:\nSolve: 2x + 3 = 7\nFactor: x^2+5x+6\nDifferentiate: d/dx (x^3 + 2x)\nIntegrate: integrate x^2 dx\nEvaluate: (2+3)^2 / 5" class="w-full p-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-400" ></textarea>
+          <div class="mt-3 flex items-center gap-2">
+            <button id="btnSolve" class="px-4 py-2 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700">Solve</button>
+            <button id="btnClear" class="px-3 py-2 rounded-xl border font-medium hover:bg-slate-50">Clear</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border p-5">
+          <h3 class="text-lg font-bold mb-2">Or Use Camera / Upload</h3>
+          <div class="space-y-3">
+            <div class="flex gap-2">
+              <button id="btnStartCam" class="px-3 py-2 rounded-xl border font-medium hover:bg-slate-50">Start Camera</button>
+              <button id="btnCapture" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-medium disabled:opacity-40" disabled>Capture</button>
+              <input id="fileUpload" type="file" accept="image/*" class="block text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <video id="video" autoplay playsinline class="rounded-xl w-full bg-slate-100 aspect-video object-cover"></video>
+              <canvas id="snap" class="rounded-xl w-full bg-slate-100 aspect-video"></canvas>
+            </div>
+            <div class="text-sm text-slate-600">After capture/upload, OCR will extract the text and put it into the textbox automatically.</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border p-5">
+          <h3 class="text-lg font-bold mb-2">YouTube Tutor (optional)</h3>
+          <p class="text-sm text-slate-600 mb-2">Paste a <span class="font-semibold">YouTube Data API v3</span> key to auto‑suggest videos for the detected problem type.</p>
+          <input id="ytKey" type="password" placeholder="Your YouTube API Key" class="w-full p-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-400" />
+          <div class="mt-2 text-xs text-slate-500">We only use this key in your browser to query YouTube. Nothing is stored on a server.</div>
+        </div>
+      </div>
+
+      <!-- Right: Output -->
+      <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border p-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-bold">Result & Explanation</h2>
+            <span id="detectedType" class="text-xs px-2 py-1 rounded-full bg-primary-100 text-primary-700 font-semibold"></span>
+          </div>
+          <div id="status" class="mt-2 text-sm text-slate-500"></div>
+          <div id="render" class="mt-4 prose max-w-none"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border p-6">
+          <h2 class="text-xl font-bold mb-3">YouTube Tutor</h2>
+          <div id="ytStatus" class="text-sm text-slate-500 mb-3">Provide an API key to fetch tailored tutorials.</div>
+          <div id="ytResults" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 pb-8">
+    Built for learning — works fully in your browser. Math rendering by MathJax; OCR by Tesseract.js; algebra/calculus via math.js & nerdamer.
+  </footer>
+
+  <script>
+    // --- Utilities ---
+    const $ = (sel) => document.querySelector(sel);
+    const problemEl = $('#problem');
+    const renderEl = $('#render');
+    const statusEl = $('#status');
+    const typeBadge = $('#detectedType');
+    const ytKeyEl = $('#ytKey');
+
+    function setStatus(msg){ statusEl.textContent = msg || ''; }
+    function setTypeBadge(t){ typeBadge.textContent = t || ''; typeBadge.style.display = t? 'inline-block':'none'; }
+
+    // Sanitize/normalize input a bit
+    function normalizeInput(s){
+      return (s||'')
+        .replace(/\u2212/g,'-') // minus
+        .replace(/÷/g,'/')
+        .replace(/×/g,'*')
+        .replace(/\s+=\s+/g,'=')
+        .trim();
+    }
+
+    // Detect problem type
+    function detectType(s){
+      const q = s.toLowerCase();
+      if(/\b(d\/dx|differentiate|derivative)\b|\'/i.test(q)) return 'Derivative';
+      if(/\b(integrate|integral)\b|∫/.test(q)) return 'Integral';
+      if(q.includes('=') && /x|y|z/.test(q)){
+        // crude quadratic check: has x^2
+        if(/x\s*\^\s*2|x\*x|x2\b/.test(q)) return 'Quadratic Equation';
+        return 'Linear Equation';
+      }
+      if(/factor\b/.test(q)) return 'Factorization';
+      return 'Evaluate';
+    }
+
+    // Render LaTeX block
+    function tex(html){
+      renderEl.innerHTML = html;
+      if(window.MathJax) MathJax.typesetPromise();
+    }
+
+    // Step generators (basic, illustrative)
+    function solveLinear(eq){
+      // form ax + b = cx + d -> (a-c)x = d-b -> x = (d-b)/(a-c)
+      // Try to parse sides with math.js
+      const [L,R] = eq.split('=');
+      const x = math.parse('x');
+      const fL = math.parse(L).compile();
+      const fR = math.parse(R).compile();
+      // Collect coefficients by numeric sampling (hack: use derivative approx)
+      // Better: use algebra with nerdamer
+      const s = nerdamer(L+'-('+R+')');
+      // Solve s = 0 for x
+      const sols = nerdamer.solve(s, 'x');
+      const xval = sols.length ? sols[0].toString() : 'No solution';
+
+      // Build steps via symbolic rearrangement (illustrative)
+      const steps = [];
+      steps.push(`We start from $${toTex(eq)}$.`);
+      steps.push(`Move all terms to the left: $${toTex(s.toString())}=0$.`);
+      if(xval!=='No solution'){
+        steps.push(`Solve for $x$: $x = ${toTex(xval)}$.`);
+        const num = nerdamer(xval).text('fractions');
+        steps.push(`Simplify if needed: $x = ${toTex(num)}$.`);
+      } else {
+        steps.push(`No solution found or infinite solutions.`);
+      }
+      return { result: xval, steps };
+    }
+
+    function solveQuadratic(eq){
+      const [L,R] = eq.split('=');
+      const poly = nerdamer.expand(L+'-('+R+')').toString();
+      const steps = [];
+      steps.push(`Bring everything to one side: $${toTex(poly)}=0$.`);
+      // Use nerdamer to solve
+      const sols = nerdamer.solve(poly, 'x');
+      let texRoots = [];
+      if(sols && sols.length){
+        sols.forEach((s,i)=>{ texRoots.push(toTex( nerdamer(s).text('fractions') )); });
+        steps.push(`Use the quadratic formula or factoring to find roots: $x = ${texRoots.join(',\; ')}$.`);
+      } else {
+        steps.push(`No real roots (discriminant < 0), or solution not found.`);
+      }
+      return { result: texRoots.join(', '), steps };
+    }
+
+    function differentiate(expr){
+      const clean = expr
+        .replace(/^(differentiate|derivative|d\/dx)\s*/i,'')
+        .replace(/^\(?d\s*\/\s*dx\)?\s*/i,'')
+        .replace(/^of\s*/i,'')
+        .replace(/^\(*\s*\)/,'');
+      const steps = [];
+      steps.push(`Differentiate $${toTex(clean)}$ with respect to $x$.`);
+      const d = nerdamer.diff(clean, 'x').toString();
+      steps.push(`Apply derivative rules (sum, power, constant): $\\frac{d}{dx}(${toTex(clean)}) = ${toTex(d)}$.`);
+      const simp = nerdamer(d).simplify().toString();
+      if(simp !== d) steps.push(`Simplify: $${toTex(simp)}$.`);
+      return { result: simp, steps };
+    }
+
+    function integrateExpr(expr){
+      const clean = expr
+        .replace(/^(integrate|integral)\s*/i,'')
+        .replace(/^of\s*/i,'');
+      const steps = [];
+      steps.push(`Integrate $${toTex(clean)}$ with respect to $x$.`);
+      try{
+        const I = nerdamer.integrate(clean, 'x').toString();
+        steps.push(`Use power rule / linearity: $\\int ${toTex(clean)}\,dx = ${toTex(I)} + C$.`);
+        return { result: I + ' + C', steps };
+      }catch(e){
+        return { result: null, steps: [ ...steps, 'Could not integrate symbolically. Try rewriting the expression.' ] };
+      }
+    }
+
+    function factorExpr(expr){
+      const clean = expr.replace(/^factor:?\s*/i,'');
+      const steps = [];
+      const expanded = nerdamer.expand(clean).toString();
+      steps.push(`Start with $${toTex(expanded)}$.`);
+      const fact = nerdamer.factor(expanded).toString();
+      steps.push(`Factorization: $${toTex(fact)}$.`);
+      return { result: fact, steps };
+    }
+
+    function evaluateExpr(expr){
+      const steps = [];
+      const tree = math.parse(expr);
+      function walk(node){
+        if(!node.args) return toTex(node.toString());
+        const left = node.args[0] ? walk(node.args[0]) : '';
+        const right = node.args[1] ? walk(node.args[1]) : '';
+        return toTex(node.toString());
+      }
+      steps.push(`Expression: $${toTex(expr)}$.`);
+      let value;
+      try{ value = math.evaluate(expr); }
+      catch(e){ value = 'Error: ' + e.message; }
+      steps.push(`Evaluate to get $${toTex(String(value))}$.`);
+      return { result: String(value), steps };
+    }
+
+    function toTex(s){
+      try {
+        // crude translation for common syntax to LaTeX
+        return nerdamer.convertToLaTeX(s);
+      } catch { return s; }
+    }
+
+    function solveRouter(raw){
+      const input = normalizeInput(raw);
+      if(!input) return { type:'', html:'<div class="text-slate-500">Enter or scan a problem to see the solution.</div>', ytQuery:null };
+      const type = detectType(input);
+      let out;
+      try{
+        if(type==='Linear Equation') out = solveLinear(input);
+        else if(type==='Quadratic Equation') out = solveQuadratic(input);
+        else if(type==='Derivative') out = differentiate(input);
+        else if(type==='Integral') out = integrateExpr(input);
+        else if(type==='Factorization') out = factorExpr(input);
+        else out = evaluateExpr(input);
+      }catch(e){
+        out = { result:null, steps:[`Could not parse/solve: ${e.message}`] };
+      }
+      const stepsHtml = out.steps.map((s,i)=>`<li class="leading-7">${s}</li>`).join('');
+      const finalLine = out.result ? `<div class="mt-4 p-3 rounded-xl bg-primary-50 border border-primary-100"><span class="font-semibold">Answer:</span> $$${toTex(out.result)}$$</div>` : '';
+      const html = `<div class="text-sm text-slate-600">Detected: <strong>${type}</strong></div>
+        <ol class="mt-3 list-decimal pl-6">${stepsHtml}</ol>${finalLine}`;
+      const ytQuery = buildYouTubeQuery(type, input);
+      return { type, html, ytQuery };
+    }
+
+    function buildYouTubeQuery(type, input){
+      // Create a concise query tailored to problem type
+      const base = input.replace(/\s+/g,' ').trim();
+      if(type==='Linear Equation') return 'Solve linear equation step by step example similar to ' + base;
+      if(type==='Quadratic Equation') return 'Quadratic formula factoring example for ' + base.replace(/=.*/,'');
+      if(type==='Derivative') return 'Derivative rules power rule product rule example for ' + base;
+      if(type==='Integral') return 'Integral power rule substitution example for ' + base;
+      if(type==='Factorization') return 'Factorization examples factoring trinomials ' + base;
+      return 'Evaluate algebraic expression step by step ' + base;
+    }
+
+    async function fetchYouTube(ytKey, query){
+      const url = new URL('https://www.googleapis.com/youtube/v3/search');
+      url.searchParams.set('part','snippet');
+      url.searchParams.set('q', query);
+      url.searchParams.set('type','video');
+      url.searchParams.set('maxResults','4');
+      url.searchParams.set('safeSearch','strict');
+      url.searchParams.set('key', ytKey);
+      const r = await fetch(url.toString());
+      if(!r.ok) throw new Error('YouTube API error: '+r.status);
+      const data = await r.json();
+      return (data.items||[]).map(item=>({
+        id: item.id.videoId,
+        title: item.snippet.title,
+        channel: item.snippet.channelTitle,
+        thumb: item.snippet.thumbnails?.medium?.url,
+        published: item.snippet.publishedAt
+      }));
+    }
+
+    function renderYouTube(videos){
+      const box = $('#ytResults');
+      box.innerHTML = '';
+      videos.forEach(v=>{
+        const card = document.createElement('a');
+        card.href = `https://www.youtube.com/watch?v=${v.id}`;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+        card.className = 'block rounded-xl border shadow-sm hover:shadow-md transition overflow-hidden';
+        card.innerHTML = `
+          <img src="${v.thumb}" alt="Thumbnail" class="w-full aspect-video object-cover"/>
+          <div class="p-3">
+            <div class="font-semibold leading-snug">${v.title}</div>
+            <div class="text-xs text-slate-500 mt-1">${v.channel}</div>
+          </div>`;
+        box.appendChild(card);
+      });
+    }
+
+    async function handleSolve(){
+      setStatus('Solving…');
+      const { type, html, ytQuery } = solveRouter(problemEl.value);
+      setTypeBadge(type);
+      tex(html);
+      setStatus('');
+      // YouTube
+      const key = ytKeyEl.value.trim();
+      const ytStatus = $('#ytStatus');
+      const ytBox = $('#ytResults');
+      ytBox.innerHTML='';
+      if(!key){ ytStatus.textContent = 'Provide an API key to fetch tailored tutorials.'; return; }
+      ytStatus.textContent = 'Finding suitable tutorials…';
+      try{
+        const vids = await fetchYouTube(key, ytQuery);
+        if(!vids.length){ ytStatus.textContent = 'No videos found for this query.'; return; }
+        ytStatus.textContent = 'Suggested tutorials:';
+        renderYouTube(vids);
+      }catch(e){ ytStatus.textContent = e.message; }
+    }
+
+    // --- Camera & OCR ---
+    const video = $('#video');
+    const snap = $('#snap');
+    const ctx = snap.getContext('2d');
+    let stream = null;
+
+    $('#btnStartCam').addEventListener('click', async ()=>{
+      try{
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = stream; $('#btnCapture').disabled = false; setStatus('Camera ready — frame the problem and click Capture.');
+      }catch(e){ setStatus('Camera error: '+e.message); }
+    });
+
+    $('#btnCapture').addEventListener('click', async ()=>{
+      if(!video.srcObject) return;
+      const w = video.videoWidth, h = video.videoHeight;
+      snap.width = w; snap.height = h;
+      ctx.drawImage(video, 0, 0, w, h);
+      await runOCR(snap.toDataURL('image/png'));
+    });
+
+    $('#fileUpload').addEventListener('change', async (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = async ()=>{ await runOCR(reader.result); };
+      reader.readAsDataURL(file);
+    });
+
+    async function runOCR(dataUrl){
+      setStatus('Reading problem from image… (OCR)');
+      try{
+        const worker = await Tesseract.createWorker('eng');
+        const { data:{ text } } = await worker.recognize(dataUrl);
+        await worker.terminate();
+        const cleaned = text.replace(/\n+/g,' ').replace(/\s{2,}/g,' ').trim();
+        if(cleaned){ problemEl.value = cleaned; setStatus('Text extracted. Click Solve.'); }
+        else setStatus('No text detected. Try a clearer photo.');
+      }catch(e){ setStatus('OCR error: '+e.message); }
+    }
+
+    // Buttons
+    $('#btnSolve').addEventListener('click', handleSolve);
+    $('#btnClear').addEventListener('click', ()=>{ problemEl.value=''; setStatus(''); renderEl.innerHTML=''; setTypeBadge(''); $('#ytResults').innerHTML=''; $('#ytStatus').textContent='Provide an API key to fetch tailored tutorials.'; });
+
+    // Demo examples (click to autofill)
+    const demoBar = document.createElement('div');
+    demoBar.className='max-w-6xl mx-auto px-4 mt-6';
+    demoBar.innerHTML = `
+      <div class="flex flex-wrap gap-2 text-sm">
+        <span class="text-slate-600">Try:</span>
+        ${[ '2x + 3 = 7', 'x^2 + 5x + 6 = 0', 'differentiate x^3 + 2x', 'integrate x^2', 'factor x^2+5x+6', '(2+3)^2 / 5' ].map(ex=>`<button class="px-3 py-1 rounded-full border hover:bg-slate-50" data-ex="${ex}">${ex}</button>`).join('')}
+      </div>`;
+    document.querySelector('main').prepend(demoBar);
+    demoBar.querySelectorAll('button[data-ex]').forEach(b=> b.addEventListener('click', ()=>{ problemEl.value = b.dataset.ex; window.scrollTo({top:0,behavior:'smooth'}); }));
+  </script>
+</body>
+</html>
